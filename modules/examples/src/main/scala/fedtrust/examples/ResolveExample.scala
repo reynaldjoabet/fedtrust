@@ -10,6 +10,7 @@ import fedtrust.metadata.{Metadata, MetadataPolicy}
 import fedtrust.resolver.{Resolver, StatementVerifier, TrustChainResolver}
 import fedtrust.testkit.{InMemoryEntityStatementFetcher, TestEntity, TestFederation}
 import fedtrust.types.{*, given}
+import io.github.iltotore.iron.autoRefine
 import io.circe.parser.parse
 
 /** A federation stood up in memory and resolved end to end.

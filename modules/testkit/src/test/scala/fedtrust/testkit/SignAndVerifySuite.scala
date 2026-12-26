@@ -3,6 +3,7 @@ package fedtrust.testkit
 import fedtrust.entity.EntityStatement
 import fedtrust.jwt.JwtTyp
 import fedtrust.jose.Nimbus
+import io.github.iltotore.iron.autoRefine
 import munit.FunSuite
 
 /** Proves the modules compose: core's model and codecs, jose's signing, and

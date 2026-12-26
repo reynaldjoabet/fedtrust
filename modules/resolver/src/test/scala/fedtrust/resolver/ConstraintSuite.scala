@@ -12,10 +12,10 @@ class ConstraintSuite extends FunSuite {
 
   import Fixtures.*
 
-  private val leaf        = "https://le.example.com"
-  private val first       = "https://i1.example.com"
-  private val second      = "https://i2.example.com"
-  private val trustAnchor = "https://ta.example.com"
+  private val leaf: EntityId        = "https://le.example.com"
+  private val first: EntityId       = "https://i1.example.com"
+  private val second: EntityId      = "https://i2.example.com"
+  private val trustAnchor: EntityId = "https://ta.example.com"
 
   /** The chain from section 6.2.1: LE, then I1's statement about LE, I2's about
     * I1, and the Trust Anchor's about I2.

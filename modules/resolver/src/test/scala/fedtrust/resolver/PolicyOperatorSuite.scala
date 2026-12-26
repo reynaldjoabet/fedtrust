@@ -3,6 +3,7 @@ package fedtrust.resolver
 import fedtrust.error.FederationError
 import fedtrust.resolver.policy.MetadataPolicyEngine
 import fedtrust.types.{*, given}
+import io.github.iltotore.iron.autoRefine
 import io.circe.Json
 import munit.FunSuite
 

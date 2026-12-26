@@ -9,6 +9,7 @@ import fedtrust.jwk.JwkSet
 import fedtrust.jwt.SignedJwt
 import fedtrust.resolver.{StatementVerifier, TrustAnchor, TrustChainResolver, TrustChainVerifier}
 import fedtrust.types.{*, given}
+import io.github.iltotore.iron.autoRefine
 import munit.FunSuite
 
 /** The root of trust: what a pinned Trust Anchor key protects against, and
@@ -119,7 +120,7 @@ class TrustAnchorSuite extends FunSuite {
     // - by DNS hijack, a mis-issued certificate, or a compromised host - can
     // serve a configuration that is perfectly self-consistent: signed with a
     // key it carries in its own jwks. Before pinning, that was accepted.
-    val impostor = TestEntity(trustAnchor.id.value)
+    val impostor = TestEntity(trustAnchor.id)
 
     val forged = resolver(
       anchorConfiguration(impostor.jwks, impostor),
@@ -197,7 +198,7 @@ class TrustAnchorSuite extends FunSuite {
   }
 
   test("a presented chain whose anchor configuration was forged is rejected") {
-    val impostor = TestEntity(trustAnchor.id.value)
+    val impostor = TestEntity(trustAnchor.id)
 
     val forged = List(
       leafConfiguration,
@@ -236,7 +237,7 @@ class TrustAnchorSuite extends FunSuite {
     // A stranger's self-signed configuration in ES[0], above which sit the
     // genuine statements about the leaf. The stranger's own signature is fine;
     // ES[1] simply does not attest its keys.
-    val stranger = TestEntity(leaf.id.value)
+    val stranger = TestEntity(leaf.id)
 
     val substituted = List(
       expect(

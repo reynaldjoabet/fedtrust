@@ -39,8 +39,9 @@ object types {
     * a bad one is a compile error rather than a test failure.
     */
   type EntityIdentifier =
-    Match["https://[^/?#]+(/[^?#]*)?"] DescribedAs
-      "entity identifier must be an https URL with a host and no query or fragment"
+    DescribedAs[Match[
+      "https://[^/?#]+(/[^?#]*)?"
+    ], "entity identifier must be an https URL with a host and no query or fragment"]
 
   type EntityId = String :| EntityIdentifier
 
@@ -49,10 +50,9 @@ object types {
     /** For identifiers that arrive at runtime, from JSON or a query string. */
     def apply(raw: String): Either[String, EntityId] = raw.refineEither[EntityIdentifier]
 
-    /** For values already known to be well formed. Literals do not need this —
-      * they refine at compile time on their own.
-      */
-    def unsafe(raw: String): EntityId = raw.refineUnsafe[EntityIdentifier]
+    // No unchecked constructor: a literal is checked by the compiler when it is
+    // ascribed (`"https://ta.example.org": EntityId`, with iron's autoRefine in
+    // scope), and every other value goes through `apply`.
   }
 
   extension (id: EntityId) {
@@ -90,7 +90,7 @@ object types {
     * rather than be rejected.
     */
   type EntityTypeIdentifier =
-    Not[Blank] DescribedAs "entity type identifier must not be blank"
+    DescribedAs[Not[Blank], "entity type identifier must not be blank"]
 
   type EntityType = String :| EntityTypeIdentifier
 
@@ -104,8 +104,6 @@ object types {
 
     def apply(raw: String): Either[String, EntityType] =
       raw.refineEither[EntityTypeIdentifier]
-
-    def unsafe(raw: String): EntityType = raw.refineUnsafe[EntityTypeIdentifier]
   }
 
   // Both refined types erase to String, so the two `value` extensions collide
@@ -165,13 +163,16 @@ object types {
     * Checked once, when the Subordinate Statement is decoded, instead of by the
     * chain validator on every statement it walks.
     */
-  type MaxPathLength = Int :| (GreaterEqual[0] DescribedAs "max_path_length must not be negative")
+  type PathLengthBound =
+    DescribedAs[GreaterEqual[0], "max_path_length must not be negative"]
+
+  type MaxPathLength = Int :| PathLengthBound
 
   given Encoder[MaxPathLength] = Encoder.encodeInt.contramap(identity)
 
   given Decoder[MaxPathLength] =
     Decoder.decodeInt.emap(
-      _.refineEither[GreaterEqual[0] DescribedAs "max_path_length must not be negative"]
+      _.refineEither[PathLengthBound]
     )
 
   /** How deep a resolver will walk `authority_hints` before giving up. Zero
@@ -187,7 +188,7 @@ object types {
     * and simply not match, reporting a missing key rather than the malformed
     * header it actually is.
     */
-  type KeyIdentifier = Not[Blank] DescribedAs "kid header parameter must not be blank"
+  type KeyIdentifier = DescribedAs[Not[Blank], "kid header parameter must not be blank"]
 
   type KeyId = String :| KeyIdentifier
 
@@ -200,7 +201,7 @@ object types {
     * and `trust_mark_owners` claims of Trust Anchors this build has never seen.
     */
   type TrustMarkTypeIdentifier =
-    Not[Blank] DescribedAs "trust mark type identifier must not be blank"
+    DescribedAs[Not[Blank], "trust mark type identifier must not be blank"]
 
   type TrustMarkType = String :| TrustMarkTypeIdentifier
 

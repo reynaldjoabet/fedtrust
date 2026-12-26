@@ -9,6 +9,7 @@ import fedtrust.jwt.SignedJwt
 import fedtrust.metadata.{Metadata, MetadataPolicy}
 import fedtrust.resolver.{EntityStatementFetcher, Resolver, StatementVerifier, TrustChainResolver}
 import fedtrust.types.{*, given}
+import io.github.iltotore.iron.autoRefine
 import io.circe.parser.parse
 import munit.FunSuite
 
@@ -206,7 +207,7 @@ class TrustChainResolutionSuite extends FunSuite {
     // the statement about the leaf with it. Section 4 requires the statement to
     // verify under the keys the Trust Anchor attested, so this must fail even
     // though the configuration is internally consistent.
-    val rotated = TestEntity(intermediate.id.value)
+    val rotated = TestEntity(intermediate.id)
 
     val rotatedConfiguration = unsafe(
       TestFederation.entityConfiguration(

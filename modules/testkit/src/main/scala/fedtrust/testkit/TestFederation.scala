@@ -29,10 +29,13 @@ final case class TestEntity(id: EntityId, privateKey: Jwk, publicKey: Jwk) {
 }
 
 object TestEntity {
-  def apply(id: String): TestEntity = {
-    val entityId       = EntityId.unsafe(id)
-    val (priv, public) = Keys.generate(entityId.value)
-    TestEntity(entityId, priv, public)
+
+  /** A literal is checked while compiling: `TestEntity("https://ta.example.org")`
+    * with iron's `autoRefine` in scope.
+    */
+  def apply(id: EntityId): TestEntity = {
+    val (priv, public) = Keys.generate(id.value)
+    TestEntity(id, priv, public)
   }
 }
 

@@ -1,6 +1,8 @@
 package fedtrust.resolver
 
 import fedtrust.resolver.policy.MetadataPolicyEngine
+import fedtrust.types.EntityId
+import io.github.iltotore.iron.autoRefine
 import munit.FunSuite
 
 /** Operator combination rules from spec section 6.1.3.1.

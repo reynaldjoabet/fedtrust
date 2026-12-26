@@ -16,8 +16,6 @@ object Fixtures {
 
   val issuedAt: Instant = Instant.ofEpochSecond(1700000000L)
 
-  def entity(id: String): EntityId = EntityId.unsafe(id)
-
   def json(raw: String): Json =
     parse(raw).fold(e => throw new IllegalArgumentException(s"bad test JSON: $e", e), identity)
 
@@ -35,16 +33,16 @@ object Fixtures {
       .fold(e => throw new IllegalArgumentException(s"bad test policy: $e", e), identity)
 
   def statement(
-      iss: String,
-      sub: String,
+      iss: EntityId,
+      sub: EntityId,
       metadata: Option[Metadata] = None,
       metadataPolicy: Option[MetadataPolicy] = None,
       constraints: Option[fedtrust.entity.Constraints] = None,
       authorityHints: Option[List[EntityId]] = None
   ): EntityStatement =
     EntityStatement(
-      iss = entity(iss),
-      sub = entity(sub),
+      iss = iss,
+      sub = sub,
       iat = issuedAt,
       exp = issuedAt.plusSeconds(3600),
       jwks = JwkSet.empty,
