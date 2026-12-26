@@ -52,7 +52,9 @@ object SubordinateListingRequest {
       (acc, raw) =>
         for {
           parsed <- acc
-          next   <- EntityType(raw).left
+          next   <- EntityType
+            .either(raw)
+            .left
             .map(reason => FederationError.InvalidRequest(s"invalid [$entityTypeParam]: $reason"))
         } yield parsed :+ next
     }

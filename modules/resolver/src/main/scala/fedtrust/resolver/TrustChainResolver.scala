@@ -8,8 +8,6 @@ import fedtrust.jwk.JwkSet
 import fedtrust.jwt.SignedJwt
 import fedtrust.metadata.FederationEntityMetadata
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.*
-import io.github.iltotore.iron.constraint.numeric.Positive
 
 /** Builds Trust Chains from a subject up to a Trust Anchor (spec sections 4
   * and 10).
@@ -46,12 +44,8 @@ object TrustChainResolver {
 
   object Limits {
 
-    /** `assume` rather than letting the literal auto-refine: 8 is plainly
-      * positive, and Metals' presentation compiler cannot discard iron's union
-      * and intersection constraint givens for `Positive`, so it reports the
-      * auto-refined literal as ambiguous even though sbt compiles it.
-      */
-    val DefaultMaxPathLength: SearchDepth = 8.assume[Positive]
+    /** Checked while compiling by `SearchDepth.apply`. */
+    val DefaultMaxPathLength: SearchDepth = SearchDepth(8)
   }
 
   def apply[F[_]: MonadThrow](

@@ -2,7 +2,6 @@ package fedtrust.resolver
 
 import fedtrust.entity.{Constraints, NamingConstraints}
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.*
 import munit.FunSuite
 
 /** Constraints from spec section 6.2, including the worked `max_path_length`
@@ -12,10 +11,10 @@ class ConstraintSuite extends FunSuite {
 
   import Fixtures.*
 
-  private val leaf: EntityId        = "https://le.example.com"
-  private val first: EntityId       = "https://i1.example.com"
-  private val second: EntityId      = "https://i2.example.com"
-  private val trustAnchor: EntityId = "https://ta.example.com"
+  private val leaf: EntityId        = EntityId("https://le.example.com")
+  private val first: EntityId       = EntityId("https://i1.example.com")
+  private val second: EntityId      = EntityId("https://i2.example.com")
+  private val trustAnchor: EntityId = EntityId("https://ta.example.com")
 
   /** The chain from section 6.2.1: LE, then I1's statement about LE, I2's about
     * I1, and the Trust Anchor's about I2.
@@ -41,28 +40,30 @@ class ConstraintSuite extends FunSuite {
   }
 
   test("6.2.1: a Trust Anchor max_path_length of 2 or more is satisfied") {
-    assertEquals(ConstraintChecker.check(chain(byAnchor = pathLength(2))), Right(()))
-    assertEquals(ConstraintChecker.check(chain(byAnchor = pathLength(3))), Right(()))
+    assertEquals(ConstraintChecker.check(chain(byAnchor = pathLength(MaxPathLength(2)))), Right(()))
+    assertEquals(ConstraintChecker.check(chain(byAnchor = pathLength(MaxPathLength(3)))), Right(()))
   }
 
   test("6.2.1: a Trust Anchor max_path_length of 1 is not satisfied") {
-    assert(ConstraintChecker.check(chain(byAnchor = pathLength(1))).isLeft)
+    assert(ConstraintChecker.check(chain(byAnchor = pathLength(MaxPathLength(1)))).isLeft)
   }
 
   test("6.2.1: TA 2, I2 1, I1 omitted is satisfied") {
     assertEquals(
-      ConstraintChecker.check(chain(bySecond = pathLength(1), byAnchor = pathLength(2))),
+      ConstraintChecker.check(
+        chain(bySecond = pathLength(MaxPathLength(1)), byAnchor = pathLength(MaxPathLength(2)))
+      ),
       Right(())
     )
   }
 
   test("6.2.1: I1 alone with max_path_length 0 is satisfied") {
-    assertEquals(ConstraintChecker.check(chain(byFirst = pathLength(0))), Right(()))
+    assertEquals(ConstraintChecker.check(chain(byFirst = pathLength(MaxPathLength(0)))), Right(()))
   }
 
   test("each constraint binds only the entities below its own issuer") {
     // I2 permits no intermediates below it, but I1 sits between I2 and the leaf.
-    assert(ConstraintChecker.check(chain(bySecond = pathLength(0))).isLeft)
+    assert(ConstraintChecker.check(chain(bySecond = pathLength(MaxPathLength(0)))).isLeft)
   }
 
   private def naming(permitted: List[String] = Nil, excluded: List[String] = Nil) =
@@ -84,11 +85,12 @@ class ConstraintSuite extends FunSuite {
     )
 
     val bare = TrustChain(
-      subjectConfiguration = statement("https://example.com", "https://example.com"),
+      subjectConfiguration =
+        statement(EntityId("https://example.com"), EntityId("https://example.com")),
       subordinateStatements = List(
         statement(
           trustAnchor,
-          "https://example.com",
+          EntityId("https://example.com"),
           constraints = naming(permitted = List(".example.com"))
         )
       ),

@@ -30,8 +30,8 @@ final case class TestEntity(id: EntityId, privateKey: Jwk, publicKey: Jwk) {
 
 object TestEntity {
 
-  /** A literal is checked while compiling: `TestEntity("https://ta.example.org")`
-    * with iron's `autoRefine` in scope.
+  /** `TestEntity(EntityId("https://ta.example.org"))`: the literal is checked
+    * while compiling.
     */
   def apply(id: EntityId): TestEntity = {
     val (priv, public) = Keys.generate(id.value)

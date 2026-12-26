@@ -1,6 +1,7 @@
 package fedtrust
 
-import scala.annotation.targetName
+import scala.compiletime.constValue
+import scala.util.matching.Regex
 
 import io.circe.{Decoder, Encoder, Json, JsonObject, KeyDecoder, KeyEncoder}
 import io.github.iltotore.iron.*
@@ -12,11 +13,17 @@ import io.github.iltotore.iron.constraint.all.*
   * states in prose is checked once — at the boundary where a value is written
   * as a literal or decoded from JSON — instead of at every use site.
   *
-  * Extensions and codecs live directly in this object rather than in companions
-  * of the individual types. A refined type is a type alias, and an alias has no
-  * companion in implicit scope, so `import fedtrust.types.{*, given}` is what
-  * brings them in. That import is the one thing every consumer of this object
-  * needs.
+  * Each type is an iron `RefinedSubtype`: a distinct type that is still a
+  * subtype of the value it refines, so an `EntityId` can be passed wherever a
+  * `String` is wanted, but two refinements of `String` can never be mixed up,
+  * whatever their constraints say. Codecs, ordering and extensions live in the
+  * companion of each type, which puts them in implicit scope: naming the type
+  * is enough, and no `given` import is needed for them.
+  *
+  * Building a value:
+  *   - a literal: `EntityId("https://ta.example.org")`, checked while compiling;
+  *   - a value known only at run time: `EntityId.either(raw)`;
+  *   - a value already checked by other means: `EntityId.assume(raw)`.
   */
 object types {
 
@@ -24,11 +31,17 @@ object types {
   // comparing them structurally is the whole basis of the policy engine —
   // subset_of intersects, one_of tests membership, value demands equality. Both
   // have sound structural equals, so strictEquality gets told once here rather
-  // than in every operator.
+  // than in every operator. These are the only givens that still need
+  // `import fedtrust.types.given`.
   given CanEqual[Json, Json]             = CanEqual.derived
   given CanEqual[JsonObject, JsonObject] = CanEqual.derived
 
   // ---------------------------------------------------------------- entity id
+
+  type EntityIdPattern = "https://[^/?#]+(/[^?#]*)?"
+
+  type EntityIdMessage =
+    "entity identifier must be an https URL with a host and no query or fragment"
 
   /** An Entity Identifier: an https URL with a host, and no query or fragment
     * component (OpenID Federation 1.0, section 1.2).
@@ -38,47 +51,43 @@ object types {
     * build — every fixture, every constant — is validated by the compiler, and
     * a bad one is a compile error rather than a test failure.
     */
-  type EntityIdentifier =
-    DescribedAs[Match[
-      "https://[^/?#]+(/[^?#]*)?"
-    ], "entity identifier must be an https URL with a host and no query or fragment"]
+  type EntityIdentifier = DescribedAs[Match[EntityIdPattern], EntityIdMessage]
 
-  type EntityId = String :| EntityIdentifier
+  type EntityId = EntityId.T
 
-  object EntityId {
+  /** The run-time check is passed in explicitly. The one iron derives for a
+    * `Match` wrapped in `DescribedAs` falls back to `String.matches`, which
+    * compiles the regex again on every call; this one compiles it once, from
+    * the same pattern the compile-time check uses.
+    */
+  object EntityId
+      extends RefinedSubtype[String, EntityIdentifier](using
+        RuntimeConstraint[String, EntityIdentifier](
+          Regex(constValue[EntityIdPattern]).matches,
+          constValue[EntityIdMessage]
+        )
+      ) {
 
-    /** For identifiers that arrive at runtime, from JSON or a query string. */
-    def apply(raw: String): Either[String, EntityId] = raw.refineEither[EntityIdentifier]
+    extension (id: EntityId) {
 
-    // No unchecked constructor: a literal is checked by the compiler when it is
-    // ascribed (`"https://ta.example.org": EntityId`, with iron's autoRefine in
-    // scope), and every other value goes through `apply`.
+      /** The entity's configuration endpoint (spec section 9): the identifier
+        * with `/.well-known/openid-federation` appended, after removing any
+        * trailing `/`. So `https://rp.example.com/123` publishes at
+        * `https://rp.example.com/123/.well-known/openid-federation`.
+        *
+        * Appended, not inserted after the host as RFC 8414 does for OAuth
+        * server metadata. The two conventions agree for an identifier with no
+        * path and diverge as soon as there is one, so getting this wrong only
+        * shows up against multi-tenant deployments.
+        */
+      def wellKnownUri: String =
+        id.stripSuffix("/") + "/.well-known/openid-federation"
+    }
+
+    given Encoder[EntityId]  = Encoder.encodeString.contramap(identity)
+    given Decoder[EntityId]  = Decoder.decodeString.emap(either)
+    given Ordering[EntityId] = Ordering.String.on(identity)
   }
-
-  extension (id: EntityId) {
-
-    /** The underlying string. Redundant now that `EntityId <: String`, but kept
-      * because it says at the use site that the string is an identifier.
-      */
-    def value: String = id
-
-    /** The entity's configuration endpoint (spec section 9): the identifier
-      * with `/.well-known/openid-federation` appended, after removing any
-      * trailing `/`. So `https://rp.example.com/123` publishes at
-      * `https://rp.example.com/123/.well-known/openid-federation`.
-      *
-      * Appended, not inserted after the host as RFC 8414 does for OAuth
-      * server metadata. The two conventions agree for an identifier with no
-      * path and diverge as soon as there is one, so getting this wrong only
-      * shows up against multi-tenant deployments.
-      */
-    def wellKnownUri: String =
-      id.stripSuffix("/") + "/.well-known/openid-federation"
-  }
-
-  given Encoder[EntityId]  = Encoder.encodeString.contramap(identity)
-  given Decoder[EntityId]  = Decoder.decodeString.emap(EntityId.apply)
-  given Ordering[EntityId] = Ordering.String.on(identity)
 
   // -------------------------------------------------------------- entity type
 
@@ -92,32 +101,21 @@ object types {
   type EntityTypeIdentifier =
     DescribedAs[Not[Blank], "entity type identifier must not be blank"]
 
-  type EntityType = String :| EntityTypeIdentifier
+  type EntityType = EntityType.T
 
-  object EntityType {
-    val FederationEntity: EntityType         = "federation_entity"
-    val OpenIdRelyingParty: EntityType       = "openid_relying_party"
-    val OpenIdProvider: EntityType           = "openid_provider"
-    val OAuthAuthorizationServer: EntityType = "oauth_authorization_server"
-    val OAuthClient: EntityType              = "oauth_client"
-    val OAuthResource: EntityType            = "oauth_resource"
+  object EntityType extends RefinedSubtype[String, EntityTypeIdentifier] {
+    val FederationEntity: EntityType         = EntityType("federation_entity")
+    val OpenIdRelyingParty: EntityType       = EntityType("openid_relying_party")
+    val OpenIdProvider: EntityType           = EntityType("openid_provider")
+    val OAuthAuthorizationServer: EntityType = EntityType("oauth_authorization_server")
+    val OAuthClient: EntityType              = EntityType("oauth_client")
+    val OAuthResource: EntityType            = EntityType("oauth_resource")
 
-    def apply(raw: String): Either[String, EntityType] =
-      raw.refineEither[EntityTypeIdentifier]
+    given Encoder[EntityType]    = Encoder.encodeString.contramap(identity)
+    given Decoder[EntityType]    = Decoder.decodeString.emap(either)
+    given KeyEncoder[EntityType] = KeyEncoder.encodeKeyString.contramap(identity)
+    given KeyDecoder[EntityType] = KeyDecoder.instance(option)
   }
-
-  // Both refined types erase to String, so the two `value` extensions collide
-  // on the JVM unless one is given a distinct name.
-  extension (entityType: EntityType) {
-    @targetName("entityTypeValue")
-    def value: String = entityType
-  }
-
-  given Encoder[EntityType] = Encoder.encodeString.contramap(identity)
-  given Decoder[EntityType] = Decoder.decodeString.emap(EntityType.apply)
-
-  given KeyEncoder[EntityType] = KeyEncoder.encodeKeyString.contramap(identity)
-  given KeyDecoder[EntityType] = KeyDecoder.instance(_.refineOption[EntityTypeIdentifier])
 
   /** The entity types this specification names, as a closed set.
     *
@@ -166,20 +164,20 @@ object types {
   type PathLengthBound =
     DescribedAs[GreaterEqual[0], "max_path_length must not be negative"]
 
-  type MaxPathLength = Int :| PathLengthBound
+  type MaxPathLength = MaxPathLength.T
 
-  given Encoder[MaxPathLength] = Encoder.encodeInt.contramap(identity)
-
-  given Decoder[MaxPathLength] =
-    Decoder.decodeInt.emap(
-      _.refineEither[PathLengthBound]
-    )
+  object MaxPathLength extends RefinedSubtype[Int, PathLengthBound] {
+    given Encoder[MaxPathLength] = Encoder.encodeInt.contramap(identity)
+    given Decoder[MaxPathLength] = Decoder.decodeInt.emap(either)
+  }
 
   /** How deep a resolver will walk `authority_hints` before giving up. Zero
     * would mean no chain could ever be built, so the bound is positive rather
     * than merely non-negative.
     */
-  type SearchDepth = Int :| Positive
+  type SearchDepth = SearchDepth.T
+
+  object SearchDepth extends RefinedSubtype[Int, Positive]
 
   /** Section 3.2: "The Entity Statement's kid (Key ID) header parameter value
     * MUST be a non-zero length string."
@@ -190,7 +188,9 @@ object types {
     */
   type KeyIdentifier = DescribedAs[Not[Blank], "kid header parameter must not be blank"]
 
-  type KeyId = String :| KeyIdentifier
+  type KeyId = KeyId.T
+
+  object KeyId extends RefinedSubtype[String, KeyIdentifier]
 
   /** Section 7.1: the identifier of a Trust Mark's type, which "MUST be
     * collision-resistant across multiple federations" and is RECOMMENDED to be
@@ -203,15 +203,12 @@ object types {
   type TrustMarkTypeIdentifier =
     DescribedAs[Not[Blank], "trust mark type identifier must not be blank"]
 
-  type TrustMarkType = String :| TrustMarkTypeIdentifier
+  type TrustMarkType = TrustMarkType.T
 
-  given Encoder[TrustMarkType] = Encoder.encodeString.contramap(identity)
-
-  given Decoder[TrustMarkType] =
-    Decoder.decodeString.emap(_.refineEither[TrustMarkTypeIdentifier])
-
-  given KeyEncoder[TrustMarkType] = KeyEncoder.encodeKeyString.contramap(identity)
-
-  given KeyDecoder[TrustMarkType] =
-    KeyDecoder.instance(_.refineOption[TrustMarkTypeIdentifier])
+  object TrustMarkType extends RefinedSubtype[String, TrustMarkTypeIdentifier] {
+    given Encoder[TrustMarkType]    = Encoder.encodeString.contramap(identity)
+    given Decoder[TrustMarkType]    = Decoder.decodeString.emap(either)
+    given KeyEncoder[TrustMarkType] = KeyEncoder.encodeKeyString.contramap(identity)
+    given KeyDecoder[TrustMarkType] = KeyDecoder.instance(option)
+  }
 }

@@ -5,7 +5,6 @@ import fedtrust.jwt.SignedJwt
 import fedtrust.metadata.Metadata
 import fedtrust.types.{*, given}
 import fedtrust.util.{json, Base64Url}
-import io.github.iltotore.iron.autoRefine
 import munit.FunSuite
 
 /** The refinements and parser guards earn their place only if they reject
@@ -51,9 +50,9 @@ class RefinementSuite extends FunSuite {
     // malformed identifier written here would fail the build rather than the
     // test. That is the whole reason EntityId is a refinement and not an
     // opaque type with a smart constructor.
-    val anchor: EntityId         = "https://ta.example.org"
-    val tenant: EntityId         = "https://op.example.com/tenant/a"
-    val relyingParty: EntityType = "openid_relying_party"
+    val anchor: EntityId         = EntityId("https://ta.example.org")
+    val tenant: EntityId         = EntityId("https://op.example.com/tenant/a")
+    val relyingParty: EntityType = EntityType("openid_relying_party")
 
     assertEquals(anchor.value, "https://ta.example.org")
     assertEquals(
@@ -64,17 +63,17 @@ class RefinementSuite extends FunSuite {
   }
 
   test("entity identifiers arriving at runtime are validated") {
-    assert(EntityId("https://op.example.com/tenant/a").isRight)
-    assert(EntityId("http://op.example.com").isLeft, "must be https")
-    assert(EntityId("https://op.example.com?x=1").isLeft, "must have no query")
-    assert(EntityId("https://op.example.com#f").isLeft, "must have no fragment")
-    assert(EntityId("https:///nohost").isLeft, "must have a host")
+    assert(EntityId.either("https://op.example.com/tenant/a").isRight)
+    assert(EntityId.either("http://op.example.com").isLeft, "must be https")
+    assert(EntityId.either("https://op.example.com?x=1").isLeft, "must have no query")
+    assert(EntityId.either("https://op.example.com#f").isLeft, "must have no fragment")
+    assert(EntityId.either("https:///nohost").isLeft, "must have a host")
   }
 
   test("a blank entity type is rejected, including as a metadata key") {
-    assert(EntityType("openid_provider").isRight)
-    assert(EntityType("").isLeft)
-    assert(EntityType("   ").isLeft)
+    assert(EntityType.either("openid_provider").isRight)
+    assert(EntityType.either("").isLeft)
+    assert(EntityType.either("   ").isLeft)
 
     assert(json.decode[Metadata]("""{"openid_relying_party": {}}""").isRight)
     assert(json.decode[Metadata]("""{"": {"a": 1}}""").isLeft)

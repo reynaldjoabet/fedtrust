@@ -22,7 +22,7 @@ final class Http4sEntityStatementFetcher[F[_]](client: Client[F])(using F: Concu
     uri(entity.wellKnownUri).flatMap(get)
 
   def subordinateStatement(fetchEndpoint: String, subject: EntityId): F[SignedJwt] =
-    uri(fetchEndpoint).map(_.withQueryParam("sub", subject.value)).flatMap(get)
+    uri(fetchEndpoint).map(_.withQueryParam("sub", subject: String)).flatMap(get)
 
   /** The body is returned verbatim. It is a compact JWS whose signature covers
     * those exact bytes, so nothing here may normalise it beyond trimming the

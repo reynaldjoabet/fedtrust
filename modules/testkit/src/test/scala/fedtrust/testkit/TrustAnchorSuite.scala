@@ -9,7 +9,6 @@ import fedtrust.jwk.JwkSet
 import fedtrust.jwt.SignedJwt
 import fedtrust.resolver.{StatementVerifier, TrustAnchor, TrustChainResolver, TrustChainVerifier}
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.autoRefine
 import munit.FunSuite
 
 /** The root of trust: what a pinned Trust Anchor key protects against, and
@@ -21,9 +20,9 @@ class TrustAnchorSuite extends FunSuite {
 
   private val now = Instant.parse("2026-01-01T00:00:00Z")
 
-  private val trustAnchor  = TestEntity("https://ta.example.org")
-  private val intermediate = TestEntity("https://org.example.org")
-  private val leaf         = TestEntity("https://rp.example.org")
+  private val trustAnchor  = TestEntity(EntityId("https://ta.example.org"))
+  private val intermediate = TestEntity(EntityId("https://org.example.org"))
+  private val leaf         = TestEntity(EntityId("https://rp.example.org"))
 
   private def expect[A](result: Either[FederationError, A]): A =
     result.fold(error => fail(s"fixture failed: ${error.message}"), identity)
@@ -192,7 +191,7 @@ class TrustAnchorSuite extends FunSuite {
 
   test("a presented chain ending at an unconfigured anchor is rejected") {
     val presented = honest.resolve(leaf.id, trustAnchor.asTrustAnchor).map(_.signedStatements)
-    val elsewhere = TestEntity("https://other-ta.example.org").asTrustAnchor
+    val elsewhere = TestEntity(EntityId("https://other-ta.example.org")).asTrustAnchor
 
     assert(presented.flatMap(verifier.verify(_, List(elsewhere))).isLeft)
   }

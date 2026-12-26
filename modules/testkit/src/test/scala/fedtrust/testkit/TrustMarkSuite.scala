@@ -14,7 +14,6 @@ import fedtrust.jose.JwsVerifier
 import fedtrust.jwt.SignedJwt
 import fedtrust.resolver.{Resolver, StatementVerifier, TrustChainResolver, TrustMarkValidator}
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.autoRefine
 import munit.FunSuite
 
 /** Trust Mark validation (spec section 7.3) and delegation (7.2.2), over a real
@@ -26,14 +25,14 @@ class TrustMarkSuite extends FunSuite {
 
   private val now = Instant.parse("2026-01-01T00:00:00Z")
 
-  private val trustAnchor = TestEntity("https://ta.example.org")
-  private val markIssuer  = TestEntity("https://marks.example.org")
-  private val owner       = TestEntity("https://owner.example.org")
-  private val leaf        = TestEntity("https://rp.example.org")
-  private val outsider    = TestEntity("https://evil.example.net")
+  private val trustAnchor = TestEntity(EntityId("https://ta.example.org"))
+  private val markIssuer  = TestEntity(EntityId("https://marks.example.org"))
+  private val owner       = TestEntity(EntityId("https://owner.example.org"))
+  private val leaf        = TestEntity(EntityId("https://rp.example.org"))
+  private val outsider    = TestEntity(EntityId("https://evil.example.net"))
 
-  private val certified: TrustMarkType     = "https://ta.example.org/marks/certified"
-  private val delegatedType: TrustMarkType = "https://ta.example.org/marks/delegated"
+  private val certified: TrustMarkType     = TrustMarkType("https://ta.example.org/marks/certified")
+  private val delegatedType: TrustMarkType = TrustMarkType("https://ta.example.org/marks/delegated")
 
   private def expect[A](result: Either[FederationError, A]): A =
     result.fold(error => fail(s"fixture failed: ${error.message}"), identity)

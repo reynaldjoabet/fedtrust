@@ -2,7 +2,6 @@ package fedtrust.resolver
 
 import fedtrust.resolver.policy.MetadataPolicyEngine
 import fedtrust.types.EntityId
-import io.github.iltotore.iron.autoRefine
 import munit.FunSuite
 
 /** Operator combination rules from spec section 6.1.3.1.
@@ -20,8 +19,8 @@ class PolicyCombinationSuite extends FunSuite {
     MetadataPolicyEngine.resolve(
       List(
         statement(
-          "https://ta.example.org",
-          "https://rp.example.org",
+          EntityId("https://ta.example.org"),
+          EntityId("https://rp.example.org"),
           metadataPolicy = Some(policy(s"""{ "openid_relying_party": { "p": $operators } }"""))
         )
       )
@@ -78,14 +77,14 @@ class PolicyCombinationSuite extends FunSuite {
     // is fine alone, and the pair is legal only if subset_of is the wider set.
     val statements = List(
       statement(
-        "https://ta.example.org",
-        "https://org.example.org",
+        EntityId("https://ta.example.org"),
+        EntityId("https://org.example.org"),
         metadataPolicy =
           Some(policy("""{ "openid_relying_party": { "p": { "subset_of": ["a"] } } }"""))
       ),
       statement(
-        "https://org.example.org",
-        "https://rp.example.org",
+        EntityId("https://org.example.org"),
+        EntityId("https://rp.example.org"),
         metadataPolicy =
           Some(policy("""{ "openid_relying_party": { "p": { "superset_of": ["z"] } } }"""))
       )
@@ -102,13 +101,13 @@ class PolicyCombinationSuite extends FunSuite {
       MetadataPolicyEngine.resolve(
         List(
           statement(
-            "https://ta.example.org",
-            "https://org.example.org",
+            EntityId("https://ta.example.org"),
+            EntityId("https://org.example.org"),
             metadataPolicy = Some(policy(s"""{ "openid_relying_party": { "p": $superior } }"""))
           ),
           statement(
-            "https://org.example.org",
-            "https://rp.example.org",
+            EntityId("https://org.example.org"),
+            EntityId("https://rp.example.org"),
             metadataPolicy = Some(policy(s"""{ "openid_relying_party": { "p": $subordinate } }"""))
           )
         )

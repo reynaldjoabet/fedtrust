@@ -4,8 +4,6 @@ import fedtrust.error.FederationError
 import fedtrust.types.{*, given}
 import fedtrust.util.{json, Base64Url}
 import io.circe.{Decoder, Encoder, Json, JsonObject}
-import io.github.iltotore.iron.*
-import io.github.iltotore.iron.constraint.all.*
 
 /** The `typ` header values federation defines for its signed objects.
   *
@@ -74,8 +72,8 @@ final case class SignedJwt(compact: String) {
       obj("kid").flatMap(_.asString) match {
         case None      => Right(None)
         case Some(raw) =>
-          raw
-            .refineEither[KeyIdentifier]
+          KeyId
+            .either(raw)
             .left
             .map(_ => FederationError.MalformedJwt("kid header parameter must not be blank"))
             .map(Some(_))

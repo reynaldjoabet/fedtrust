@@ -2,14 +2,13 @@ package fedtrust.endpoints
 
 import fedtrust.error.FederationError
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.autoRefine
 import munit.FunSuite
 
 /** The request bindings and error mapping of spec section 8. */
 class EndpointContractSuite extends FunSuite {
 
-  private val leaf: EntityId        = "https://rp.example.org"
-  private val trustAnchor: EntityId = "https://ta.example.org"
+  private val leaf: EntityId        = EntityId("https://rp.example.org")
+  private val trustAnchor: EntityId = EntityId("https://ta.example.org")
 
   test("a fetch request requires sub, and it must be an entity identifier") {
     assert(FetchRequest.fromParams(Params.empty).isLeft, "sub is REQUIRED")
@@ -42,7 +41,7 @@ class EndpointContractSuite extends FunSuite {
   }
 
   test("trust_anchor may repeat") {
-    val other: EntityId = "https://other.example.org"
+    val other: EntityId = EntityId("https://other.example.org")
 
     val request = ResolveRequest.fromParams(
       Params.of(

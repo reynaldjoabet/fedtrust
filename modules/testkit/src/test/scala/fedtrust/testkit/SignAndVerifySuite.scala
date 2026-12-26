@@ -3,7 +3,7 @@ package fedtrust.testkit
 import fedtrust.entity.EntityStatement
 import fedtrust.jwt.JwtTyp
 import fedtrust.jose.Nimbus
-import io.github.iltotore.iron.autoRefine
+import fedtrust.types.EntityId
 import munit.FunSuite
 
 /** Proves the modules compose: core's model and codecs, jose's signing, and
@@ -11,8 +11,8 @@ import munit.FunSuite
   */
 class SignAndVerifySuite extends FunSuite {
 
-  private val trustAnchor = TestEntity("https://ta.example.org")
-  private val leaf        = TestEntity("https://rp.example.com")
+  private val trustAnchor = TestEntity(EntityId("https://ta.example.org"))
+  private val leaf        = TestEntity(EntityId("https://rp.example.com"))
 
   test("a subordinate statement verifies against the issuer's keys") {
     val result = for {

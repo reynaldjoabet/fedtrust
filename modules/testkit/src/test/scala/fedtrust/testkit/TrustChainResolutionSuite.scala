@@ -9,7 +9,6 @@ import fedtrust.jwt.SignedJwt
 import fedtrust.metadata.{Metadata, MetadataPolicy}
 import fedtrust.resolver.{EntityStatementFetcher, Resolver, StatementVerifier, TrustChainResolver}
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.autoRefine
 import io.circe.parser.parse
 import munit.FunSuite
 
@@ -25,10 +24,10 @@ class TrustChainResolutionSuite extends FunSuite {
 
   private val now = Instant.parse("2026-01-01T00:00:00Z")
 
-  private val trustAnchor  = TestEntity("https://ta.example.org")
-  private val intermediate = TestEntity("https://org.example.org")
-  private val leaf         = TestEntity("https://rp.example.org")
-  private val stranger     = TestEntity("https://evil.example.net")
+  private val trustAnchor  = TestEntity(EntityId("https://ta.example.org"))
+  private val intermediate = TestEntity(EntityId("https://org.example.org"))
+  private val leaf         = TestEntity(EntityId("https://rp.example.org"))
+  private val stranger     = TestEntity(EntityId("https://evil.example.net"))
 
   private def unsafe[A](result: Either[FederationError, A]): A =
     result.fold(error => fail(s"fixture failed: ${error.message}"), identity)
@@ -238,7 +237,7 @@ class TrustChainResolutionSuite extends FunSuite {
   }
 
   test("an entity that names an authority which does not vouch for it gets no chain") {
-    val unvouched = TestEntity("https://impostor.example.org")
+    val unvouched = TestEntity(EntityId("https://impostor.example.org"))
 
     val configuration = unsafe(
       TestFederation.entityConfiguration(

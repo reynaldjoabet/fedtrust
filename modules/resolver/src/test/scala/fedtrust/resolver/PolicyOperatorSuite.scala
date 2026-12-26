@@ -3,7 +3,6 @@ package fedtrust.resolver
 import fedtrust.error.FederationError
 import fedtrust.resolver.policy.MetadataPolicyEngine
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.autoRefine
 import io.circe.Json
 import munit.FunSuite
 
@@ -160,8 +159,8 @@ class PolicyOperatorSuite extends FunSuite {
   test("an unknown operator is ignored unless a statement declares it critical") {
     val statements = List(
       statement(
-        "https://ta.example.org",
-        "https://rp.example.org",
+        EntityId("https://ta.example.org"),
+        EntityId("https://rp.example.org"),
         metadataPolicy = Some(policy(rpPolicy("p", """{"unheard_of": ["a"]}""")))
       )
     )

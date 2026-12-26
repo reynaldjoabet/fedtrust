@@ -3,7 +3,6 @@ package fedtrust.resolver
 import fedtrust.metadata.MetadataPolicy
 import fedtrust.resolver.policy.MetadataPolicyEngine
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.autoRefine
 import io.circe.JsonObject
 import io.circe.syntax.*
 import munit.FunSuite
@@ -73,9 +72,9 @@ class SpecPolicyExampleSuite extends FunSuite {
     }
   """)
 
-  private val leaf: EntityId         = "https://rp.example.org"
-  private val intermediate: EntityId = "https://org.example.org"
-  private val trustAnchor: EntityId  = "https://federation.example.org"
+  private val leaf: EntityId         = EntityId("https://rp.example.org")
+  private val intermediate: EntityId = EntityId("https://org.example.org")
+  private val trustAnchor: EntityId  = EntityId("https://federation.example.org")
 
   private val chain = TrustChain(
     subjectConfiguration = statement(leaf, leaf, metadata = Some(leafMetadata)),

@@ -2,7 +2,6 @@ package fedtrust
 
 import fedtrust.jwt.JwtTyp
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.autoRefine
 import munit.FunSuite
 
 /** The two closed sets in the model, and the boundary between them and the one
@@ -44,10 +43,10 @@ class ClosedSetSuite extends FunSuite {
     // Section 5.1 lets a federation define its own identifiers. One of them is
     // a perfectly good EntityType that simply has no enum case - which is why
     // EntityType stays an open string and the enum is only a view over it.
-    val custom: EntityType = "openid_credential_issuer"
+    val custom: EntityType = EntityType("openid_credential_issuer")
 
     assertEquals(WellKnownEntityType.from(custom), None)
-    assert(EntityType("openid_credential_issuer").isRight)
+    assert(EntityType.either("openid_credential_issuer").isRight)
     assert(!WellKnownEntityType.identifiers.contains(custom))
   }
 

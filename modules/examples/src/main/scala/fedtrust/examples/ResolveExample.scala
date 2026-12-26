@@ -10,7 +10,6 @@ import fedtrust.metadata.{Metadata, MetadataPolicy}
 import fedtrust.resolver.{Resolver, StatementVerifier, TrustChainResolver}
 import fedtrust.testkit.{InMemoryEntityStatementFetcher, TestEntity, TestFederation}
 import fedtrust.types.{*, given}
-import io.github.iltotore.iron.autoRefine
 import io.circe.parser.parse
 
 /** A federation stood up in memory and resolved end to end.
@@ -28,9 +27,9 @@ object ResolveExample {
 
     // A three-level federation: a Trust Anchor, one Intermediate, one leaf
     // relying party.
-    val trustAnchor  = TestEntity("https://ta.example.org")
-    val intermediate = TestEntity("https://org.example.org")
-    val relyingParty = TestEntity("https://rp.example.org")
+    val trustAnchor  = TestEntity(EntityId("https://ta.example.org"))
+    val intermediate = TestEntity(EntityId("https://org.example.org"))
+    val relyingParty = TestEntity(EntityId("https://rp.example.org"))
 
     val leafMetadata = decode[Metadata]("""
       {

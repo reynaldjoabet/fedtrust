@@ -20,7 +20,9 @@ object FetchRequest {
       case None =>
         Left(FederationError.InvalidRequest("required request parameter [sub] was missing"))
       case Some(raw) =>
-        EntityId(raw).left
+        EntityId
+          .either(raw)
+          .left
           .map(reason => FederationError.InvalidRequest(s"invalid [sub]: $reason"))
           .map(FetchRequest.apply)
     }

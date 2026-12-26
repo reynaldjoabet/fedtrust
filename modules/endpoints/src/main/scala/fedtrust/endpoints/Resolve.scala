@@ -43,7 +43,9 @@ object ResolveRequest {
     params.all(name).foldLeft[Either[FederationError, List[EntityType]]](Right(Nil)) { (acc, raw) =>
       for {
         parsed <- acc
-        next   <- EntityType(raw).left
+        next   <- EntityType
+          .either(raw)
+          .left
           .map(reason => FederationError.InvalidRequest(s"invalid [$name]: $reason"))
       } yield parsed :+ next
     }
@@ -79,7 +81,10 @@ object ResolveRequest {
     }
 
   private def entityId(name: String, raw: String): Either[FederationError, EntityId] =
-    EntityId(raw).left.map(reason => FederationError.InvalidRequest(s"invalid [$name]: $reason"))
+    EntityId
+      .either(raw)
+      .left
+      .map(reason => FederationError.InvalidRequest(s"invalid [$name]: $reason"))
 }
 
 /** The claims of a resolve response (spec section 8.3.2).
